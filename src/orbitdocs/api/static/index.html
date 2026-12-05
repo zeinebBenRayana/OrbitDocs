@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrbitDocs</title>
+<meta name="description" content="Ask questions about CubeSat engineering documents and get answers cited to the page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+  /* Palette: drawing-sheet grey, solar-panel navy ink, Kapton amber for citations,
+     remove-before-flight red reserved for "not found" and warnings. */
+  :root {
+    --sheet: #eef1f5;
+    --panel: #ffffff;
+    --ink: #14213b;
+    --muted: #55637a;
+    --rule: #c3ccd8;
+    --cite: #a8630d;
+    --cite-bg: #fbf0dc;
+    --flag: #b73320;
+    --flag-bg: #fbe9e5;
+    --label: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+    --read: "Source Serif 4", Georgia, "Times New Roman", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --sheet: #0d1420;
+      --panel: #141d2d;
+      --ink: #e5eaf2;
+      --muted: #9aa7bc;
+      --rule: #2c384d;
+      --cite: #e2a443;
+      --cite-bg: #2b2315;
+      --flag: #f08a73;
+      --flag-bg: #301a16;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--sheet); color: var(--ink);
+    font-family: var(--read); font-size: 1.0625rem; line-height: 1.6;
+  }
+  .wrap { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--cite); outline-offset: 2px; }
+
+  header.bar { border-bottom: 1px solid var(--rule); background: var(--panel); }
+  header.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; }
+  .brand { display: flex; align-items: center; gap: .6rem; font-family: var(--label); font-size: 1.35rem; font-weight: 600; letter-spacing: .02em; }
+  .brand svg { display: block; }
+  #corpus { font-family: var(--label); font-size: 1.05rem; color: var(--muted); }
+
+  h1 { font-family: var(--label); font-weight: 500; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; margin: 2.5rem 0 1rem; letter-spacing: .005em; }
+
+  form.ask { display: grid; grid-template-columns: 1fr auto; border: 1px solid var(--ink); background: var(--panel); }
+  form.ask input[type=text] { border: 0; padding: .9rem 1rem; background: transparent; min-width: 0; font-size: 1.125rem; }
+  form.ask input[type=text]:focus-visible { outline-offset: -3px; }
+  form.ask button { border: 0; border-left: 1px solid var(--ink); background: var(--ink); color: var(--panel); padding: 0 1.5rem; font-family: var(--label); font-size: 1.25rem; font-weight: 500; cursor: pointer; }
+  form.ask button:disabled { opacity: .55; cursor: progress; }
+  .options { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; margin: .75rem 0 0; font-family: var(--label); font-size: 1.05rem; color: var(--muted); }
+  .options label { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+  .examples { margin: 1.25rem 0 0; padding: 0; list-style: none; display: grid; gap: .15rem; }
+  .examples button { background: none; border: 0; padding: .2rem 0; text-align: left; color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: .25em; cursor: pointer; }
+  .examples button:hover { text-decoration-color: var(--cite); }
+
+  #status { min-height: 1.6rem; margin: 1.5rem 0 0; font-family: var(--label); font-size: 1.1rem; color: var(--muted); }
+  #status.error { color: var(--flag); }
+
+  .result { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2.5rem; margin: 1.5rem 0 4rem; align-items: start; }
+  @media (max-width: 52rem) { .result { grid-template-columns: 1fr; gap: 1.5rem; } }
+  .result[hidden] { display: none; }
+  .question { font-family: var(--label); font-size: 1.25rem; color: var(--muted); margin: 0 0 .5rem; }
+  .answer { font-size: 1.1875rem; line-height: 1.7; max-width: 38rem; margin: 0; white-space: pre-wrap; }
+  .answer + .answer { margin-top: .5rem; }
+  .callout { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; margin: 0 .12rem; padding: 0 .25rem; vertical-align: .18em; border: 1px solid var(--cite); background: var(--cite-bg); color: var(--cite); font-family: var(--label); font-size: .95rem; font-weight: 600; line-height: 1; cursor: pointer; }
+  .callout:hover, .callout[aria-pressed=true] { background: var(--cite); color: var(--panel); }
+
+  .notice { border: 1px solid var(--flag); background: var(--flag-bg); padding: .9rem 1rem; max-width: 38rem; }
+  .notice h2 { margin: 0 0 .25rem; font-family: var(--label); font-size: 1.35rem; font-weight: 600; color: var(--flag); }
+  .notice p { margin: 0; }
+  .warnings { margin: 1.25rem 0 0; padding: .75rem 1rem; border-left: 3px solid var(--flag); background: var(--flag-bg); max-width: 38rem; font-size: .975rem; }
+  .warnings h2 { font-family: var(--label); font-size: 1.15rem; margin: 0 0 .25rem; color: var(--flag); font-weight: 600; }
+  .warnings ul { margin: 0; padding-left: 1.1rem; }
+
+  details.diag { margin-top: 1.5rem; max-width: 38rem; font-family: var(--label); font-size: 1.05rem; color: var(--muted); }
+  details.diag summary { cursor: pointer; }
+  details.diag dl { display: grid; grid-template-columns: max-content 1fr; gap: .1rem 1rem; margin: .5rem 0 0; }
+  details.diag dd { margin: 0; color: var(--ink); }
+
+  aside h2 { font-family: var(--label); font-size: 1.5rem; font-weight: 500; margin: 0 0 .75rem; }
+  @media (min-width: 52.01rem) { aside { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; padding-right: .25rem; } }
+  .source { background: var(--panel); border: 1px solid var(--ink); margin: 0 0 1rem; }
+  .tb { display: grid; grid-template-columns: 2.75rem 1fr; border-bottom: 1px solid var(--ink); }
+  .tb .num { display: grid; place-items: center; border-right: 1px solid var(--ink); font-family: var(--label); font-size: 1.5rem; font-weight: 600; color: var(--cite); }
+  .tb .num.none { color: var(--muted); }
+  .tb .doc { padding: .45rem .7rem; font-family: var(--label); font-size: 1.2rem; font-weight: 500; line-height: 1.25; display: flex; align-items: center; }
+  .meta { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--rule); margin: 0; }
+  .meta > div { padding: .35rem .7rem; min-width: 0; }
+  .meta > div:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--rule); }
+  .meta dt { font-family: var(--label); font-size: .95rem; color: var(--muted); line-height: 1.2; }
+  .meta dd { margin: 0; font-size: .95rem; line-height: 1.35; overflow-wrap: anywhere; }
+  .passage { margin: 0; padding: .6rem .7rem; font-size: .975rem; line-height: 1.55; white-space: pre-wrap; max-height: 8.5em; overflow: hidden; }
+  .passage.open { max-height: none; }
+  .actions { display: flex; gap: 1.25rem; padding: .4rem .7rem .55rem; border-top: 1px solid var(--rule); font-family: var(--label); font-size: 1.05rem; }
+  .actions button { background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: .25em; }
+  .actions button:hover { text-decoration-color: var(--cite); }
+  details.more > summary { cursor: pointer; font-family: var(--label); font-size: 1.15rem; margin: 0 0 .75rem; color: var(--muted); }
+
+  dialog#viewer { width: min(60rem, 96vw); max-height: 94vh; padding: 0; border: 1px solid var(--ink); background: var(--panel); color: var(--ink); }
+  dialog#viewer::backdrop { background: rgb(8 14 26 / .6); }
+  .viewer-head { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--ink); font-family: var(--label); font-size: 1.15rem; }
+  .vh-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; padding: .45rem .8rem; }
+  .vh-row + .vh-row { border-top: 1px solid var(--rule); padding-block: .3rem; font-size: 1rem; }
+  .vh-title { min-width: 0; line-height: 1.25; font-weight: 500; }
+  .vh-title small { display: block; font-size: .95rem; font-weight: 400; color: var(--muted); }
+  .vh-controls { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+  .viewer-head button { border: 1px solid var(--ink); background: none; padding: .1rem .7rem; cursor: pointer; font-family: var(--label); font-size: 1.05rem; }
+  .viewer-head button[aria-pressed=true] { background: var(--ink); color: var(--panel); }
+  .viewer-head button:disabled { opacity: .4; cursor: default; }
+  .tabs { display: flex; gap: .4rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; color: var(--muted); }
+  .legend .sw { display: inline-block; width: 1.5rem; height: .75rem; margin-right: .35rem; vertical-align: -.02em; border: 1px solid rgb(0 0 0 / .3); }
+  .sw.focus { background: rgb(255 204 0 / .7); }
+  .sw.passage { background: rgb(86 156 245 / .35); }
+  .vh-toggle { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; color: var(--muted); }
+  .page { position: relative; background: #fff; }
+  .page img { display: block; width: 100%; height: auto; }
+  .hl { position: absolute; pointer-events: none; mix-blend-mode: multiply; border-radius: 2px; }
+  .hl.passage { background: rgb(86 156 245 / .3); }
+  .hl.focus { background: rgb(255 204 0 / .65); box-shadow: 0 0 0 1px rgb(190 140 0 / .55); }
+  #viewerBody.hl-off .hl { display: none; }
+  .viewer-missing { padding: 1.5rem; }
+
+  .docs { margin: 2rem 0 4rem; padding: 0; list-style: none; max-width: 38rem; display: grid; gap: .6rem; }
+  .docs li { border-left: 3px solid var(--rule); padding-left: .8rem; }
+  .docs strong { font-family: var(--label); font-size: 1.2rem; font-weight: 500; }
+  .docs span { display: block; color: var(--muted); font-size: .95rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="14" height="34" viewBox="0 0 14 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="1" y="1" width="12" height="10"/><rect x="1" y="12" width="12" height="10"/><rect x="1" y="23" width="12" height="10" fill="var(--cite)" stroke="var(--cite)"/>
+      </svg>
+      OrbitDocs
+    </div>
+    <div id="corpus" aria-live="polite"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Ask the CubeSat documents</h1>
+  <form class="ask" id="form">
+    <label class="sr" for="q">Your question</label>
+    <input id="q" type="text" autocomplete="off" maxlength="1000" placeholder="Ask about CubeSat design, subsystems, testing or launch" required>
+    <button type="submit" id="go">Ask</button>
+  </form>
+  <div class="options">
+    <label><input type="checkbox" id="passagesOnly"> Show passages only (no AI answer, no API cost)</label>
+  </div>
+  <ul class="examples" id="examples">
+    <li><button type="button">What is the maximum mass of a 3U CubeSat?</button></li>
+    <li><button type="button">How long before launch does mission coordination begin?</button></li>
+    <li><button type="button">What are the requirements for the RBF pin?</button></li>
+  </ul>
+
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <section class="result" id="result" hidden aria-label="Result">
+    <div id="main"></div>
+    <aside id="sources" aria-label="Sources"></aside>
+  </section>
+
+  <ul class="docs" id="docs" aria-label="Indexed documents"></ul>
+</main>
+
+<dialog id="viewer" aria-label="Source page with highlighted text">
+  <div class="viewer-head">
+    <div class="vh-row">
+      <div class="vh-title"><span id="viewerTitle"></span><small id="viewerSub"></small></div>
+      <div class="vh-controls">
+        <span class="tabs" id="viewerTabs"></span>
+        <button type="button" id="viewerPrev" aria-label="Previous source">&lsaquo;</button>
+        <span id="viewerPos" aria-live="polite"></span>
+        <button type="button" id="viewerNext" aria-label="Next source">&rsaquo;</button>
+        <button type="button" id="viewerClose">Close</button>
+      </div>
+    </div>
+    <div class="vh-row">
+      <div class="legend" id="viewerLegend" role="status"></div>
+      <label class="vh-toggle"><input type="checkbox" id="viewerHl" checked> Show highlight</label>
+    </div>
+  </div>
+  <div id="viewerBody"></div>
+</dialog>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const form = $("form"), input = $("q"), go = $("go"), statusEl = $("status");
+  const result = $("result"), main = $("main"), sources = $("sources");
+  let timer = null;
+  let viewList = [];     // passages in the order the sources panel shows them
+  let viewIndex = 0;
+  let viewToken = 0;     // lets a slow response for a source we already left be ignored
+  const highlightCache = new Map();
+
+  const el = (tag, props = {}, ...kids) => {
+    const node = Object.assign(document.createElement(tag), props);
+    for (const kid of kids) node.append(kid);
+    return node;
+  };
+  const fmtMs = (ms) => ms >= 1000 ? (ms / 1000).toFixed(1) + " s" : Math.round(ms) + " ms";
+
+  async function loadHealth() {
+    try {
+      const r = await fetch("/health");
+      if (!r.ok) throw new Error();
+      const h = await r.json();
+      $("corpus").textContent = `${h.documents.length} documents, ${h.chunks.toLocaleString()} passages`;
+      if (!h.generator_model) {
+        // No language model configured: the service can still search, so say so and default to it.
+        const box = $("passagesOnly");
+        box.checked = true; box.disabled = true;
+        box.parentElement.append(" (no language model is configured on this server)");
+      }
+      const list = $("docs");
+      for (const d of h.documents) {
+        list.append(el("li", {}, el("strong", { textContent: d.title }), el("span", { textContent: `${d.passages.toLocaleString()} passages` })));
+      }
+    } catch { $("corpus").textContent = "Service unavailable"; }
+  }
+
+  function setBusy(busy, message = "") {
+    go.disabled = busy;
+    clearInterval(timer);
+    if (!busy) { statusEl.textContent = message; return; }
+    const t0 = performance.now();
+    const tick = () => { statusEl.textContent = `${message} ${((performance.now() - t0) / 1000).toFixed(0)} s`; };
+    tick(); timer = setInterval(tick, 1000);
+  }
+
+  function renderAnswerText(text, byMarker) {
+    const p = el("p", { className: "answer" });
+    const re = /\[\s*(C\d+(?:\s*[,;]\s*C\d+)*)\s*\]/g;
+    let last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      p.append(text.slice(last, m.index));
+      for (const id of m[1].match(/C\d+/g)) {
+        const known = byMarker.has(id);
+        const b = el("button", { type: "button", className: "callout", textContent: id.slice(1) });
+        b.setAttribute("aria-label", known ? `Source ${id.slice(1)}` : `Source ${id.slice(1)} (not available)`);
+        if (known) b.addEventListener("click", () => openViewer(byMarker.get(id))); else b.disabled = true;
+        p.append(b);
+      }
+      last = re.lastIndex;
+    }
+    p.append(text.slice(last));
+    return p;
+  }
+
+  function sourceCard(p) {
+    const id = p.marker || null;
+    const card = el("article", { className: "source" });
+    if (id) card.id = "src-" + id;
+    const num = el("div", { className: "num" + (id ? "" : " none"), textContent: id ? id.slice(1) : p.rank });
+    card.append(el("div", { className: "tb" }, num, el("div", { className: "doc", textContent: p.doc_title })));
+    const meta = el("dl", { className: "meta" });
+    const cell = (label, value) => el("div", {}, el("dt", { textContent: label }), el("dd", { textContent: value }));
+    meta.append(cell("Section", p.section || "(document start)"), cell("Page", p.page_label), cell("Type", p.kind));
+    card.append(meta);
+    const body = el("p", { className: "passage", textContent: p.text });
+    card.append(body);
+    const open = el("button", { type: "button", textContent: "Show full passage" });
+    open.addEventListener("click", () => { const o = body.classList.toggle("open"); open.textContent = o ? "Show less" : "Show full passage"; });
+    const view = el("button", { type: "button", textContent: "View in PDF" });
+    view.addEventListener("click", () => openViewer(p));
+    card.append(el("div", { className: "actions" }, open, view));
+    return card;
+  }
+
+  function renderSources(passages, citedIds, heading) {
+    sources.replaceChildren();
+    const cited = passages.filter((p) => citedIds.has(p.marker));
+    const rest = passages.filter((p) => !citedIds.has(p.marker));
+    viewList = [...cited, ...rest];
+    if (cited.length) {
+      sources.append(el("h2", { textContent: "Sources cited" }));
+      cited.forEach((p) => sources.append(sourceCard(p)));
+    }
+    if (rest.length) {
+      const d = el("details", { className: "more", open: !cited.length });
+      d.append(el("summary", { textContent: heading(cited.length, rest.length) }));
+      rest.forEach((p) => d.append(sourceCard(p)));
+      sources.append(d);
+    }
+  }
+
+  const viewer = $("viewer");
+  const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function fetchHighlights(p) {
+    const claims = (p.claims || []).slice(0, 5).map((c) => c.slice(0, 400));
+    const key = p.chunk_id + "\n" + claims.join("\n");
+    if (!highlightCache.has(key)) {
+      const q = new URLSearchParams();
+      claims.forEach((c) => q.append("claim", c));
+      highlightCache.set(key, fetch(`/highlights/${encodeURIComponent(p.chunk_id)}?${q}`)
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null));
+    }
+    return highlightCache.get(key);
+  }
+
+  // Remove the horizontal spans of the focus boxes from the passage boxes on the same line,
+  // so the two colours never overlap and mix.
+  function withoutFocus(box, focus) {
+    let parts = [[box[0], box[2]]];
+    for (const f of focus) {
+      const overlap = Math.min(box[3], f[3]) - Math.max(box[1], f[1]);
+      if (overlap < 0.5 * Math.min(box[3] - box[1], f[3] - f[1])) continue;
+      parts = parts.flatMap(([a, b]) => {
+        if (f[2] <= a || f[0] >= b) return [[a, b]];
+        return [[a, Math.min(b, f[0])], [Math.max(a, f[2]), b]].filter(([x, y]) => y - x > 0.004);
+      });
+    }
+    return parts.map(([a, b]) => [a, box[1], b, box[3]]);
+  }
+
+  function drawHighlights(wrap, page) {
+    const add = (box, kind) => {
+      const d = el("div", { className: "hl " + kind });
+      d.style.cssText = `left:${box[0] * 100}%;top:${box[1] * 100}%;width:${(box[2] - box[0]) * 100}%;height:${(box[3] - box[1]) * 100}%`;
+      d.setAttribute("aria-hidden", "true");
+      wrap.append(d);
+      return d;
+    };
+    page.passage.flatMap((b) => withoutFocus(b, page.focus)).forEach((b) => add(b, "passage"));
+    const focus = page.focus.map((b) => add(b, "focus"));
+    return focus[0] || wrap.querySelector(".hl");
+  }
+
+  function setLegend(hl, pageNo) {
+    const legend = $("viewerLegend");
+    legend.replaceChildren();
+    const swatch = (kind, text) => el("span", {}, el("span", { className: "sw " + kind }), text);
+    const page = hl && hl.pages.find((x) => x.page === pageNo);
+    if (!hl) { legend.textContent = "Highlighting is not available for this source."; return; }
+    if (!page || !page.passage.length) { legend.textContent = "This passage could not be located on this page."; return; }
+    if (page.focus.length) legend.append(swatch("focus", "Clause the answer relies on"));
+    legend.append(swatch("passage", "Retrieved passage"));
+    if (hl.approximate) legend.append(el("span", { textContent: "Highlight is approximate for this source." }));
+  }
+
+  function renderViewer() {
+    const p = viewList[viewIndex];
+    const token = ++viewToken;
+    $("viewerTitle").textContent = p.doc_title;
+    $("viewerSub").textContent = [p.marker ? `Source ${p.marker.slice(1)}` : `Result ${p.rank}`, p.section, p.page_label].filter(Boolean).join("  \u00b7  ");
+    $("viewerPos").textContent = `${viewIndex + 1} of ${viewList.length}`;
+    $("viewerPrev").disabled = $("viewerNext").disabled = viewList.length < 2;
+    $("viewerLegend").textContent = "Locating the text on the page...";
+    const tabs = $("viewerTabs"), body = $("viewerBody");
+    tabs.replaceChildren();
+    const highlights = fetchHighlights(p);
+    const showPage = (pageNo) => {
+      for (const b of tabs.children) b.setAttribute("aria-pressed", String(Number(b.dataset.page) === pageNo));
+      const wrap = el("div", { className: "page" });
+      const img = el("img", { alt: `${p.doc_title}, PDF page ${pageNo}`, src: `/pages/${p.doc_id}/${pageNo}.png` });
+      img.addEventListener("error", () => body.replaceChildren(el("p", { className: "viewer-missing", textContent: "The original PDF is not available on this server, so the page can't be shown." })));
+      wrap.append(img);
+      body.replaceChildren(wrap);
+      const loaded = new Promise((resolve) => img.addEventListener("load", resolve, { once: true }));
+      Promise.all([highlights, loaded]).then(([hl]) => {
+        if (token !== viewToken) return;
+        setLegend(hl, pageNo);
+        const page = hl && hl.pages.find((x) => x.page === pageNo);
+        const target = page && drawHighlights(wrap, page);
+        if (target) target.scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" });
+      });
+    };
+    if (p.pdf_pages.length > 1) {
+      p.pdf_pages.forEach((page) => {
+        const b = el("button", { type: "button", textContent: `PDF p. ${page}` });
+        b.dataset.page = page; b.addEventListener("click", () => showPage(page)); tabs.append(b);
+      });
+    }
+    // A passage that runs over two pages opens on the page where most of its highlight is.
+    const pickPage = (hl) => {
+      if (!hl || hl.pages.length < 2) return p.pdf_pages[0];
+      const weight = (x) => x.focus.length * 1000 + x.passage.length;
+      return hl.pages.reduce((best, x) => (weight(x) > weight(best) ? x : best)).page;
+    };
+    if (p.pdf_pages.length > 1) highlights.then((hl) => { if (token === viewToken) showPage(pickPage(hl)); });
+    else showPage(p.pdf_pages[0]);
+  }
+
+  function openViewer(p) {
+    viewIndex = Math.max(0, viewList.findIndex((x) => x.chunk_id === p.chunk_id && x.marker === p.marker));
+    renderViewer();
+    if (!viewer.open) viewer.showModal();
+  }
+  const step = (by) => { if (viewList.length > 1) { viewIndex = (viewIndex + by + viewList.length) % viewList.length; renderViewer(); } };
+  $("viewerPrev").addEventListener("click", () => step(-1));
+  $("viewerNext").addEventListener("click", () => step(1));
+  $("viewerHl").addEventListener("change", (e) => $("viewerBody").classList.toggle("hl-off", !e.target.checked));
+  viewer.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") { step(-1); e.preventDefault(); }
+    if (e.key === "ArrowRight") { step(1); e.preventDefault(); }
+  });
+  $("viewerClose").addEventListener("click", () => viewer.close());
+  viewer.addEventListener("click", (e) => { if (e.target === viewer) viewer.close(); });
+
+  function diagnostics(data) {
+    const d = el("details", { className: "diag" }, el("summary", { textContent: "How this was found" }));
+    const dl = el("dl");
+    const add = (k, v) => { dl.append(el("dt", { textContent: k }), el("dd", { textContent: v })); };
+    for (const [stage, ms] of Object.entries(data.timings_ms || {})) add(stage === "total" ? "Total time" : stage, fmtMs(ms));
+    if (data.relevance != null) add("Top relevance score", String(data.relevance));
+    if (data.usage) add("Tokens (prompt / answer)", `${data.usage.prompt_tokens} / ${data.usage.completion_tokens}${data.usage.cached ? " (from local cache, no API cost)" : ""}`);
+    d.append(dl);
+    return d;
+  }
+
+  function renderAnswer(data) {
+    main.replaceChildren(el("p", { className: "question", textContent: data.question }));
+    const byMarker = new Map(data.passages.map((p) => [p.marker, p]));
+    if (data.status === "answered") {
+      main.append(renderAnswerText(data.answer, byMarker));
+      if (data.warnings.length) {
+        const w = el("div", { className: "warnings" }, el("h2", { textContent: "Check these claims against the sources" }));
+        const ul = el("ul"); data.warnings.forEach((t) => ul.append(el("li", { textContent: t }))); w.append(ul); main.append(w);
+      }
+    } else {
+      main.append(el("div", { className: "notice" },
+        el("h2", { textContent: data.status === "abstained_no_evidence" ? "Not found in the documents" : "The passages don't answer this" }),
+        el("p", { textContent: data.answer })));
+    }
+    main.append(diagnostics(data));
+    const cited = new Set(data.citations.map((c) => c.marker));
+    renderSources(data.passages, cited, (c, r) => c ? `Other passages retrieved (${r})` : `Closest passages (${r})`);
+  }
+
+  function renderPassages(data) {
+    main.replaceChildren(el("p", { className: "question", textContent: data.query }), el("p", { className: "answer", textContent: `Top ${data.passages.length} passages, ranked by relevance.` }), diagnostics(data));
+    renderSources(data.passages.map((p) => ({ ...p, marker: null })), new Set(), () => "Passages");
+  }
+
+  async function submit(question) {
+    const only = $("passagesOnly").checked;
+    $("docs").hidden = true;
+    result.hidden = true;
+    setBusy(true, only ? "Searching" : "Searching and writing the answer");
+    try {
+      const r = await fetch(only ? "/search" : "/ask", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(only ? { query: question, k: 8 } : { question }),
+      });
+      if (!r.ok) {
+        const err = await r.json().catch(() => ({}));
+        const detail = typeof err.detail === "string" ? err.detail : "The server could not answer that question.";
+        throw new Error(detail);
+      }
+      const data = await r.json();
+      only ? renderPassages(data) : renderAnswer(data);
+      result.hidden = false;
+      setBusy(false, "");
+    } catch (e) {
+      setBusy(false, e.message || "Something went wrong. Check that the server is running.");
+      statusEl.classList.add("error");
+      return;
+    }
+    statusEl.classList.remove("error");
+  }
+
+  form.addEventListener("submit", (e) => { e.preventDefault(); statusEl.classList.remove("error"); const q = input.value.trim(); if (q.length >= 3) submit(q); });
+  $("examples").addEventListener("click", (e) => {
+    if (e.target.tagName === "BUTTON") { input.value = e.target.textContent; form.requestSubmit(); }
+  });
+  loadHealth();
+})();
+</script>
+</body>
+</html>

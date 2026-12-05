@@ -1,0 +1,20 @@
+# Prices in US dollars per 1,000,000 tokens, used only to enforce the dollar cap and to report
+# what a run cost.
+#
+# Nothing is pre-filled on purpose: prices and model names change, and a wrong price would give
+# a false sense of safety. Copy the numbers for your chosen model from OpenAI's pricing page
+# (https://openai.com/api/pricing/) and use the exact model id that `orbitdocs models` prints.
+#
+# Without an entry for your model the dollar cap is skipped and only the token cap
+# (ORBITDOCS_BUDGET_MAX_TOKENS) protects you.
+#
+# Example (replace the name and the numbers with real ones):
+#
+# [models."your-model-id"]
+# input_per_m = 0.00
+# output_per_m = 0.00
+# cached_input_per_m = 0.00   # optional: discounted price for cached prompt tokens
+
+[models."gpt-4o-mini"]
+input_per_m = 0.15
+output_per_m = 0.60

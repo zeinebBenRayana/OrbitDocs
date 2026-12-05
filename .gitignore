@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+*.egg-info/
+
+# Secrets and local configuration
+.env
+
+# Generated artefacts (rebuilt by `orbitdocs build`)
+data/processed/
+data/index/
+.cache/
+
+# Source PDFs are downloaded by the user; see data/raw/README.md
+data/raw/*.pdf

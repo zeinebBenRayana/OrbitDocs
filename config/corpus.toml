@@ -1,0 +1,108 @@
+# The corpus manifest: one [[documents]] table per source PDF.
+#
+# Everything document-specific lives here, not in code. To add a document (for example the
+# Mission Success Handbook, GSFC-HDBK-8007), download the PDF into data/raw/, add a table
+# below, and run `orbitdocs build`.
+#
+# Optional per-document keys:
+#   skip_pages              page ranges (1-based PDF pages) with no useful text: covers, tables of
+#                           contents, drawings. Dot-leader contents pages are also dropped
+#                           automatically.
+#   sidebar_min_x_frac      lines starting right of this fraction of the page width are treated as
+#                           pull-out sidebars and kept as separate chunks.
+#   running_header_pattern  regex applied to repeated page headers; group 2 (or 1) becomes the
+#                           top-level section name (used for CubeSat 101 chapters).
+
+[[documents]]
+id = "cubesat101"
+title = "CubeSat 101: Basic Concepts and Processes for First-Time CubeSat Developers"
+short_title = "CubeSat 101"
+file = "nasa_csli_cubesat_101_508.pdf"
+publisher = "NASA CubeSat Launch Initiative"
+published = "2017-10"
+source_url = "http://www3.nasa.gov/sites/default/files/atoms/files/nasa_csli_cubesat_101_508.pdf"
+license = "NASA publication (public release); verify reuse terms before redistributing"
+skip_pages = ["1-8", "95-96"]
+sidebar_min_x_frac = 0.70
+running_header_pattern = 'CHAPTER\s+(\d+)\s+(.+)$'
+
+[[documents]]
+id = "cds"
+title = "CubeSat Design Specification (1U-12U), Rev. 14.1"
+short_title = "CDS Rev 14.1"
+file = "cubesatdesignspecificationrev14_12022-02-09.pdf"
+publisher = "Cal Poly CubeSat Program"
+published = "2022-02"
+source_url = "https://www3.nasa.gov/sites/default/files/atoms/files/cubesatdesignspecificationrev14_12022-02-09.pdf"
+license = "Marked 'Public Domain' on its cover page"
+# Cover, change summary, contents, the change-history log, and the appendix drawings (no text).
+skip_pages = ["1-4", "24-34"]
+
+[[documents]]
+id = "soa2026"
+title = "State-of-the-Art Small Spacecraft Technology (NASA/TP-20260003140)"
+short_title = "SoA 2026"
+file = "soa-2026.pdf"
+publisher = "NASA Ames Research Center, Small Spacecraft Systems Virtual Institute"
+published = "2026-05"
+source_url = "https://www.nasa.gov/smallsat-institute/sst-soa/"
+license = "NASA technical publication; verify reuse terms before redistributing"
+# Cover, STI notice, acknowledgements, contents and change summary.
+skip_pages = ["1-13"]
+
+# --- Companion documents (smaller NASA/US Government publications) -------------------------
+# They overlap with the three main documents on purpose: some state the same fact (a second
+# valid page for a question), some are older revisions that disagree with the CDS (the model is
+# told to report disagreement, not pick a side).
+
+[[documents]]
+id = "lspreq317"
+title = "CubeSat Requirements Document, LSP-REQ-317.01 Revision B"
+short_title = "LSP-REQ-317.01"
+file = "627972main_lsp-req-317_01a.pdf"
+publisher = "NASA Launch Services Program"
+published = "2014-01"
+source_url = "https://www.nasa.gov/pdf/627972main_LSP-REQ-317_01A.pdf"
+license = "NASA publication; verify reuse terms before redistributing"
+# Page 1 is only the "RELEASED" stamp.
+skip_pages = ["1"]
+
+[[documents]]
+id = "proposers"
+title = "Proposer's Guide for Responding to a CubeSat Launch Initiative Announcement of Partnership Opportunity"
+short_title = "CSLI Proposer's Guide"
+file = "csli-proposers-guide-2023-final.pdf"
+publisher = "NASA Launch Services Office, Space Operations Mission Directorate"
+published = "2023-08"
+license = "NASA publication; verify reuse terms before redistributing"
+skip_pages = ["1"]
+
+[[documents]]
+id = "lessons"
+title = "CubeSat Information and Lessons Learned"
+short_title = "CSLI Lessons Learned"
+file = "cubesat-information-and-lessons-learned-2023-08-07.pdf"
+publisher = "NASA CubeSat Launch Initiative"
+published = "2023-08"
+license = "NASA publication; verify reuse terms before redistributing"
+
+[[documents]]
+id = "gsfc8007"
+title = "Mission Success Handbook for CubeSat Missions, GSFC-HDBK-8007"
+short_title = "GSFC-HDBK-8007"
+file = "gsfc-hdbk-8007_mission_success_handbook_cubesat_missions.pdf"
+publisher = "NASA Goddard Space Flight Center"
+published = "2019-12"
+source_url = "https://www3.nasa.gov/sites/default/files/atoms/files/gsfc-hdbk-8007_mission_success_handbook_cubesat_missions.pdf"
+license = "NASA publication, approved for public release; verify reuse terms before redistributing"
+# Cover, approvals, document history, foreword, contents and list of tables.
+skip_pages = ["1-6"]
+
+[[documents]]
+id = "jspoc"
+title = "JSpOC Recommendations for Optimal CubeSat Operations"
+short_title = "JSpOC Recommendations"
+file = "recommendations_optimal_cubesat_operations_v2.pdf"
+publisher = "Joint Functional Component Command for SPACE (JFCC SPACE) / JSpOC"
+published = "2015-08"
+license = "U.S. Government publication; verify reuse terms before redistributing"
